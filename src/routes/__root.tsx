@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import * as React from "react";
+import { Toaster } from "~/components/ui/sonner";
 import { getStoredTheme, ThemeProvider } from "~/lib/ThemeProvider";
 import appCss from "~/styles/app.css?url";
 
@@ -44,6 +45,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <ThemeProvider initialTheme={_storedTheme}>
           {children}
           <TanStackRouterDevtools position="bottom-right" />
+          <Toaster />
         </ThemeProvider>
         <Scripts />
       </body>

@@ -10,6 +10,7 @@ import {
 } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
+import { toast } from "sonner";
 
 export const DemoComponents = () => (
   <>
@@ -34,7 +35,12 @@ export const DemoComponents = () => (
             <Textarea placeholder="Tell us about yourself" rows={3} />
           </div>
           <div className="flex gap-2">
-            <Button variant="default">Save Changes</Button>
+            <Button
+              variant="default"
+              onClick={() => toast.success("Changes saved successfully!")}
+            >
+              Save Changes
+            </Button>
             <Button variant="outline">Cancel</Button>
           </div>
         </CardContent>
@@ -150,7 +156,20 @@ export const DemoComponents = () => (
               <Textarea placeholder="Write your message here..." rows={4} />
             </div>
             <div className="flex gap-2">
-              <Button className="flex-1">Submit Form</Button>
+              <Button
+                className="flex-1"
+                onClick={() =>
+                  toast("Form submitted!", {
+                    description: "Your message has been sent successfully.",
+                    action: {
+                      label: "Undo",
+                      onClick: () => console.log("Undo submission"),
+                    },
+                  })
+                }
+              >
+                Submit Form
+              </Button>
               <Button variant="outline">Reset</Button>
             </div>
           </div>
