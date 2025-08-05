@@ -9,7 +9,7 @@ const themeCookie = "ui-theme";
 const themes = ["light", "dark", "system"] as const satisfies UserTheme[];
 
 export const getStoredTheme = createServerFn().handler(async () => {
-  return (getCookie(themeCookie) || "light") as UserTheme;
+  return (getCookie(themeCookie) || "system") as UserTheme;
 });
 
 export const setStoredTheme = createServerFn({ method: "POST" })
@@ -53,12 +53,9 @@ const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
 
 type ThemeProviderProps = {
   children: ReactNode;
-  initialTheme?: UserTheme;
+  initialTheme: UserTheme;
 };
-export function ThemeProvider({
-  children,
-  initialTheme = "system",
-}: ThemeProviderProps) {
+export function ThemeProvider({ children, initialTheme }: ThemeProviderProps) {
   const [userTheme, setUserTheme] = useState<UserTheme>(initialTheme);
 
   useEffect(() => {
