@@ -9,7 +9,6 @@ const themeConfig: Record<UserTheme, { icon: string; label: string }> = {
 
 export const ThemeToggle = () => {
   const { userTheme, setTheme } = useTheme();
-  const config = themeConfig[userTheme] || themeConfig.light;
 
   const getNextTheme = () => {
     const themes = Object.keys(themeConfig) as UserTheme[];
@@ -20,8 +19,18 @@ export const ThemeToggle = () => {
 
   return (
     <Button onClick={() => setTheme(getNextTheme())} className="w-28">
-      {config.label}
-      <span className="ml-1">{config.icon}</span>
+      <span className="system:hidden! light:inline hidden">
+        {themeConfig.light.label}
+        <span className="ml-1">{themeConfig.light.icon}</span>
+      </span>
+      <span className="system:hidden! dark:inline hidden">
+        {themeConfig.dark.label}
+        <span className="ml-1">{themeConfig.dark.icon}</span>
+      </span>
+      <span className="system:inline hidden">
+        {themeConfig.system.label}
+        <span className="ml-1">{themeConfig.system.icon}</span>
+      </span>
     </Button>
   );
 };

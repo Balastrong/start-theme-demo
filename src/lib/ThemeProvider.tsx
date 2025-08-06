@@ -1,27 +1,32 @@
-import { createServerFn } from "@tanstack/react-start";
-import { getCookie, setCookie } from "@tanstack/react-start/server";
+import { ScriptOnce } from "@tanstack/react-router";
 import { createContext, ReactNode, use, useEffect, useState } from "react";
 
 export type UserTheme = "light" | "dark" | "system";
 export type AppTheme = Exclude<UserTheme, "system">;
 
-const themeCookie = "ui-theme";
+const themeStorageKey = "ui-theme";
 const themes = ["light", "dark", "system"] as const satisfies UserTheme[];
 
-export const getStoredTheme = createServerFn().handler(async () => {
-  return (getCookie(themeCookie) || "system") as UserTheme;
-});
+function getStoredUserTheme(): UserTheme {
+  if (typeof window === "undefined") return "system";
+  try {
+    const stored = localStorage.getItem(themeStorageKey);
+    return stored && themes.includes(stored as UserTheme)
+      ? (stored as UserTheme)
+      : "system";
+  } catch {
+    return "system";
+  }
+}
 
-export const setStoredTheme = createServerFn({ method: "POST" })
-  .validator((data: unknown) => {
-    if (typeof data != "string" || !themes.includes(data as UserTheme)) {
-      throw new Error("Invalid theme");
-    }
-    return data as UserTheme;
-  })
-  .handler(({ data }) => {
-    setCookie(themeCookie, data);
-  });
+function setStoredTheme(theme: UserTheme): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(themeStorageKey, theme);
+  } catch {
+    // Ignore localStorage errors (e.g., in private mode)
+  }
+}
 
 function getSystemTheme(): AppTheme {
   if (typeof window === "undefined") return "light";
@@ -30,11 +35,15 @@ function getSystemTheme(): AppTheme {
     : "light";
 }
 
-function handleThemeChange(theme: UserTheme) {
+function handleThemeChange(userTheme: UserTheme) {
   const root = document.documentElement;
-  root.classList.remove("light", "dark");
-  const newTheme = theme === "system" ? getSystemTheme() : theme;
+  root.classList.remove("light", "dark", "system");
+  const newTheme = userTheme === "system" ? getSystemTheme() : userTheme;
   root.classList.add(newTheme);
+
+  if (userTheme === "system") {
+    root.classList.add("system");
+  }
 }
 
 function setupPreferredListener() {
@@ -53,10 +62,9 @@ const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
 
 type ThemeProviderProps = {
   children: ReactNode;
-  initialTheme: UserTheme;
 };
-export function ThemeProvider({ children, initialTheme }: ThemeProviderProps) {
-  const [userTheme, setUserTheme] = useState<UserTheme>(initialTheme);
+export function ThemeProvider({ children }: ThemeProviderProps) {
+  const [userTheme, setUserTheme] = useState<UserTheme>(getStoredUserTheme);
 
   useEffect(() => {
     handleThemeChange(userTheme);
@@ -70,11 +78,38 @@ export function ThemeProvider({ children, initialTheme }: ThemeProviderProps) {
 
   const setTheme = (newUserTheme: UserTheme) => {
     setUserTheme(newUserTheme);
-    setStoredTheme({ data: newUserTheme });
+    setStoredTheme(newUserTheme);
   };
+
+  const themeScript = (function () {
+    function themeFn() {
+      try {
+        const storedTheme = localStorage.getItem("ui-theme") || "system";
+
+        if (storedTheme === "system") {
+          const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+            .matches
+            ? "dark"
+            : "light";
+          document.documentElement.classList.add(systemTheme, "system");
+        } else {
+          document.documentElement.classList.add(storedTheme);
+        }
+      } catch (e) {
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+          .matches
+          ? "dark"
+          : "light";
+        document.documentElement.classList.add(systemTheme, "system");
+      }
+    }
+    return `(${themeFn.toString()})();`;
+  })();
 
   return (
     <ThemeContext value={{ userTheme, appTheme, setTheme }}>
+      <ScriptOnce children={themeScript} />
+
       {children}
     </ThemeContext>
   );
