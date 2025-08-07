@@ -1,30 +1,26 @@
 import { ScriptOnce } from "@tanstack/react-router";
 import { createContext, ReactNode, use, useEffect, useState } from "react";
 import { clientOnly, createIsomorphicFn } from "@tanstack/react-start";
+import { z } from "zod";
 
-export type UserTheme = "light" | "dark" | "system";
-export type AppTheme = Exclude<UserTheme, "system">;
+const UserThemeSchema = z.enum(["light", "dark", "system"]).catch("system");
+const AppThemeSchema = z.enum(["light", "dark"]).catch("light");
+
+export type UserTheme = z.infer<typeof UserThemeSchema>;
+export type AppTheme = z.infer<typeof AppThemeSchema>;
 
 const themeStorageKey = "ui-theme";
-const themes = ["light", "dark", "system"] as const satisfies UserTheme[];
 
 const getStoredUserTheme = createIsomorphicFn()
   .server((): UserTheme => "system")
   .client((): UserTheme => {
-    try {
-      const stored = localStorage.getItem(themeStorageKey);
-      return stored && themes.includes(stored as UserTheme)
-        ? (stored as UserTheme)
-        : "system";
-    } catch {
-      return "system";
-    }
+    const stored = localStorage.getItem(themeStorageKey);
+    return UserThemeSchema.parse(stored);
   });
 
 const setStoredTheme = clientOnly((theme: UserTheme) => {
-  try {
-    localStorage.setItem(themeStorageKey, theme);
-  } catch {}
+  const validatedTheme = UserThemeSchema.parse(theme);
+  localStorage.setItem(themeStorageKey, validatedTheme);
 });
 
 const getSystemTheme = createIsomorphicFn()
@@ -36,13 +32,16 @@ const getSystemTheme = createIsomorphicFn()
   });
 
 const handleThemeChange = clientOnly((userTheme: UserTheme) => {
+  const validatedTheme = UserThemeSchema.parse(userTheme);
+
   const root = document.documentElement;
   root.classList.remove("light", "dark", "system");
-  const newTheme = userTheme === "system" ? getSystemTheme() : userTheme;
-  root.classList.add(newTheme);
 
-  if (userTheme === "system") {
-    root.classList.add("system");
+  if (validatedTheme === "system") {
+    const systemTheme = getSystemTheme();
+    root.classList.add(systemTheme, "system");
+  } else {
+    root.classList.add(validatedTheme);
   }
 });
 
@@ -102,9 +101,10 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const appTheme = userTheme === "system" ? getSystemTheme() : userTheme;
 
   const setTheme = (newUserTheme: UserTheme) => {
-    setUserTheme(newUserTheme);
-    setStoredTheme(newUserTheme);
-    handleThemeChange(newUserTheme);
+    const validatedTheme = UserThemeSchema.parse(newUserTheme);
+    setUserTheme(validatedTheme);
+    setStoredTheme(validatedTheme);
+    handleThemeChange(validatedTheme);
   };
 
   return (
