@@ -1,5 +1,6 @@
 import { ScriptOnce } from "@tanstack/react-router";
 import { createContext, ReactNode, use, useEffect, useState } from "react";
+import { clientOnly, createIsomorphicFn } from "@tanstack/react-start";
 
 export type UserTheme = "light" | "dark" | "system";
 export type AppTheme = Exclude<UserTheme, "system">;
@@ -7,33 +8,34 @@ export type AppTheme = Exclude<UserTheme, "system">;
 const themeStorageKey = "ui-theme";
 const themes = ["light", "dark", "system"] as const satisfies UserTheme[];
 
-function getStoredUserTheme(): UserTheme {
-  if (typeof window === "undefined") return "system";
-  try {
-    const stored = localStorage.getItem(themeStorageKey);
-    return stored && themes.includes(stored as UserTheme)
-      ? (stored as UserTheme)
-      : "system";
-  } catch {
-    return "system";
-  }
-}
+const getStoredUserTheme = createIsomorphicFn()
+  .server((): UserTheme => "system")
+  .client((): UserTheme => {
+    try {
+      const stored = localStorage.getItem(themeStorageKey);
+      return stored && themes.includes(stored as UserTheme)
+        ? (stored as UserTheme)
+        : "system";
+    } catch {
+      return "system";
+    }
+  });
 
-function setStoredTheme(theme: UserTheme): void {
-  if (typeof window === "undefined") return;
+const setStoredTheme = clientOnly((theme: UserTheme) => {
   try {
     localStorage.setItem(themeStorageKey, theme);
   } catch {}
-}
+});
 
-function getSystemTheme(): AppTheme {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
+const getSystemTheme = createIsomorphicFn()
+  .server((): AppTheme => "light")
+  .client((): AppTheme => {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  });
 
-function handleThemeChange(userTheme: UserTheme) {
+const handleThemeChange = clientOnly((userTheme: UserTheme) => {
   const root = document.documentElement;
   root.classList.remove("light", "dark", "system");
   const newTheme = userTheme === "system" ? getSystemTheme() : userTheme;
@@ -42,14 +44,14 @@ function handleThemeChange(userTheme: UserTheme) {
   if (userTheme === "system") {
     root.classList.add("system");
   }
-}
+});
 
-function setupPreferredListener() {
+const setupPreferredListener = clientOnly(() => {
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const handler = () => handleThemeChange("system");
   mediaQuery.addEventListener("change", handler);
   return () => mediaQuery.removeEventListener("change", handler);
-}
+});
 
 const themeScript = (function () {
   function themeFn() {
