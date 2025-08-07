@@ -19,11 +19,11 @@ export const ThemeToggle = () => {
 
   return (
     <Button onClick={() => setTheme(getNextTheme())} className="w-28">
-      <span className="system:hidden! light:inline hidden">
+      <span className="not-system:light:inline hidden">
         {themeConfig.light.label}
         <span className="ml-1">{themeConfig.light.icon}</span>
       </span>
-      <span className="system:hidden! dark:inline hidden">
+      <span className="not-system:dark:inline hidden">
         {themeConfig.dark.label}
         <span className="ml-1">{themeConfig.dark.icon}</span>
       </span>

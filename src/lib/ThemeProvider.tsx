@@ -23,9 +23,7 @@ function setStoredTheme(theme: UserTheme): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(themeStorageKey, theme);
-  } catch {
-    // Ignore localStorage errors (e.g., in private mode)
-  }
+  } catch {}
 }
 
 function getSystemTheme(): AppTheme {
@@ -53,6 +51,34 @@ function setupPreferredListener() {
   return () => mediaQuery.removeEventListener("change", handler);
 }
 
+const themeScript = (function () {
+  function themeFn() {
+    try {
+      const storedTheme = localStorage.getItem("ui-theme") || "system";
+      const validTheme = ["light", "dark", "system"].includes(storedTheme)
+        ? storedTheme
+        : "system";
+
+      if (validTheme === "system") {
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+          .matches
+          ? "dark"
+          : "light";
+        document.documentElement.classList.add(systemTheme, "system");
+      } else {
+        document.documentElement.classList.add(validTheme);
+      }
+    } catch (e) {
+      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+        .matches
+        ? "dark"
+        : "light";
+      document.documentElement.classList.add(systemTheme, "system");
+    }
+  }
+  return `(${themeFn.toString()})();`;
+})();
+
 type ThemeContextProps = {
   userTheme: UserTheme;
   appTheme: AppTheme;
@@ -67,11 +93,8 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const [userTheme, setUserTheme] = useState<UserTheme>(getStoredUserTheme);
 
   useEffect(() => {
-    handleThemeChange(userTheme);
-
-    if (userTheme === "system") {
-      return setupPreferredListener();
-    }
+    if (userTheme !== "system") return;
+    return setupPreferredListener();
   }, [userTheme]);
 
   const appTheme = userTheme === "system" ? getSystemTheme() : userTheme;
@@ -79,32 +102,8 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const setTheme = (newUserTheme: UserTheme) => {
     setUserTheme(newUserTheme);
     setStoredTheme(newUserTheme);
+    handleThemeChange(newUserTheme);
   };
-
-  const themeScript = (function () {
-    function themeFn() {
-      try {
-        const storedTheme = localStorage.getItem("ui-theme") || "system";
-
-        if (storedTheme === "system") {
-          const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-            .matches
-            ? "dark"
-            : "light";
-          document.documentElement.classList.add(systemTheme, "system");
-        } else {
-          document.documentElement.classList.add(storedTheme);
-        }
-      } catch (e) {
-        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-          .matches
-          ? "dark"
-          : "light";
-        document.documentElement.classList.add(systemTheme, "system");
-      }
-    }
-    return `(${themeFn.toString()})();`;
-  })();
 
   return (
     <ThemeContext value={{ userTheme, appTheme, setTheme }}>

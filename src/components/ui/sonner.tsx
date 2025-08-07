@@ -2,11 +2,11 @@ import { Toaster as Sonner, ToasterProps } from "sonner";
 import { useTheme } from "~/lib/ThemeProvider";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { userTheme } = useTheme();
+  const { appTheme } = useTheme();
 
   return (
     <Sonner
-      theme={userTheme as ToasterProps["theme"]}
+      theme={appTheme}
       className="toaster group"
       style={
         {
